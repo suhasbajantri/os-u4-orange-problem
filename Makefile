@@ -2,33 +2,43 @@ CC = gcc
 CFLAGS = -Wall -Wextra -O2
 LDFLAGS = -lcrypto
 
-# ─── Main binary ─────────────────────────────────────────────────────────────
-
 SRCS = object.c tree.c index.c commit.c pes.c
 OBJS = $(SRCS:.c=.o)
+
+all: pes test_objects test_tree
 
 pes: $(OBJS)
 	$(CC) -o $@ $^ $(LDFLAGS)
 
-%.o: %.c pes.h
-	$(CC) $(CFLAGS) -c $< -o $@
+object.o: object.c pes.h
+	$(CC) $(CFLAGS) -c object.c -o object.o
 
-# ─── Test binaries ───────────────────────────────────────────────────────────
+tree.o: tree.c tree.h index.h pes.h
+	$(CC) $(CFLAGS) -c tree.c -o tree.o
+
+index.o: index.c index.h pes.h
+	$(CC) $(CFLAGS) -c index.c -o index.o
+
+commit.o: commit.c commit.h tree.h pes.h
+	$(CC) $(CFLAGS) -c commit.c -o commit.o
+
+pes.o: pes.c pes.h index.h commit.h
+	$(CC) $(CFLAGS) -c pes.c -o pes.o
 
 test_objects: test_objects.o object.o
 	$(CC) -o $@ $^ $(LDFLAGS)
 
-test_tree: test_tree.o object.o tree.o
+test_tree: test_tree.o object.o tree.o index.o
 	$(CC) -o $@ $^ $(LDFLAGS)
 
-# ─── Convenience targets ────────────────────────────────────────────────────
+test_objects.o: test_objects.c pes.h
+	$(CC) $(CFLAGS) -c test_objects.c -o test_objects.o
 
-.PHONY: all clean test test-unit test-integration
-
-all: pes test_objects test_tree
+test_tree.o: test_tree.c tree.h index.h pes.h
+	$(CC) $(CFLAGS) -c test_tree.c -o test_tree.o
 
 clean:
-	rm -f pes test_objects test_tree $(OBJS) test_objects.o test_tree.o
+	rm -f pes test_objects test_tree *.o
 	rm -rf .pes
 
 test: test-unit test-integration
